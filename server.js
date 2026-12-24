@@ -135,7 +135,11 @@ function handle(p,c,m){const t=m.t,r=R(p),rpc=d=>c.send({t:'res',id:m.id,data:d}
 const GAME=['index.html','chess.html','../chess.html','../magic-chess.html'].map(f=>path.join(__dirname,f)).find(f=>fs.existsSync(f));
 const srv=http.createServer((req,res)=>{const u=req.url.split('?')[0];
   if(u==='/mcping'){res.writeHead(200,{'content-type':'application/json','access-control-allow-origin':'*'});return res.end(JSON.stringify({mc:1,online:[...rt.values()].filter(r=>r.conn&&r.conn.open).length}))}
-  if((u==='/'||u==='/index.html')&&GAME){res.writeHead(200,{'content-type':'text/html; charset=utf-8'});return fs.createReadStream(GAME).pipe(res)}
+   if(u==='/manifest.webmanifest'||u==='/sw.js'||/^\/icons\/[\w.-]+\.png$/.test(u)){
+    const f=path.join(__dirname,u.slice(1));
+    if(fs.existsSync(f)){const t=u.endsWith('.png')?'image/png':u.endsWith('.js')?'text/javascript; charset=utf-8':'application/manifest+json; charset=utf-8';
+      res.writeHead(200,{'content-type':t,'cache-control':u==='/sw.js'?'no-cache':'public, max-age=86400'});return fs.createReadStream(f).pipe(res)}}
+                                        if((u==='/'||u==='/index.html')&&GAME){res.writeHead(200,{'content-type':'text/html; charset=utf-8'});return fs.createReadStream(GAME).pipe(res)}
   res.writeHead(404);res.end('Чародейские шахматы: сервер онлайна работает. Игра: положи index.html рядом с server.js')});
 srv.on('upgrade',(req,socket)=>{const url=new URL(req.url,'http://x');if(url.pathname!=='/ws'||!req.headers['sec-websocket-key']){socket.destroy();return}
   const tok=(url.searchParams.get('token')||'').slice(0,64);if(tok.length<16){socket.destroy();return}
